@@ -1,0 +1,9 @@
+<resources>
+    <color name="x1_background">#F5F6F8</color>
+    <color name="x1_surface">#FFFFFF</color>
+    <color name="x1_text">#17202A</color>
+    <color name="x1_muted">#667085</color>
+    <color name="x1_accent">#3659D9</color>
+    <color name="x1_user_bubble">#E4EAFE</color>
+    <color name="x1_assistant_bubble">#FFFFFF</color>
+</resources>
