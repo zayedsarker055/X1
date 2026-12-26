@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.view.Gravity;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
@@ -19,10 +20,16 @@ import com.x1.assistant.conversation.LocalCommandResult;
 import com.x1.assistant.device.DeviceInfoRepository;
 
 public final class MainActivity extends Activity {
+    private static final int LOW_RAM_MESSAGE_LIMIT = 20;
+    private static final int STANDARD_MESSAGE_LIMIT = 80;
+    private static final int TRIMMED_MESSAGE_LIMIT = 8;
+
     private LinearLayout messages;
     private ScrollView conversationScroll;
     private EditText messageInput;
     private LocalCommandEngine commandEngine;
+    private boolean lowRamProfile;
+    private int messageLimit;
     private int textColor;
     private int mutedColor;
     private int surfaceColor;
@@ -32,7 +39,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        commandEngine = new LocalCommandEngine(new DeviceInfoRepository(this));
+        DeviceInfoRepository deviceInfoRepository = new DeviceInfoRepository(this);
+        commandEngine = new LocalCommandEngine(deviceInfoRepository);
+        lowRamProfile = deviceInfoRepository.shouldUseLowRamProfile();
+        messageLimit = lowRamProfile ? LOW_RAM_MESSAGE_LIMIT : STANDARD_MESSAGE_LIMIT;
         textColor = getColor(R.color.x1_text);
         mutedColor = getColor(R.color.x1_muted);
         surfaceColor = getColor(R.color.x1_assistant_bubble);
@@ -43,6 +53,14 @@ public final class MainActivity extends Activity {
                 "Hi, I’m X1. I can check device information, battery, memory, storage, and "
                         + "network status locally. Cloud AI and voice are not enabled in this "
                         + "milestone. Try “help” or “battery”.");
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (messages != null) {
+            trimMessages(TRIMMED_MESSAGE_LIMIT);
+        }
     }
 
     private void buildScreen() {
@@ -70,7 +88,13 @@ public final class MainActivity extends Activity {
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
         TextView title = label("X1", 25, textColor, true);
-        TextView status = label("LOCAL MODE · CLOUD AI NOT CONFIGURED", 10, mutedColor, true);
+        TextView status = label(
+                lowRamProfile
+                        ? "LOW-MEMORY PROFILE · CLOUD AI NOT CONFIGURED"
+                        : "LOCAL MODE · CLOUD AI NOT CONFIGURED",
+                10,
+                mutedColor,
+                true);
         brand.addView(title);
         brand.addView(status);
         header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
@@ -98,6 +122,9 @@ public final class MainActivity extends Activity {
         messageInput.setHintTextColor(mutedColor);
         messageInput.setHint("Ask about this device");
         messageInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        messageInput.setFilters(new InputFilter[] {
+                new InputFilter.LengthFilter(lowRamProfile ? 1024 : 4096)
+        });
         messageInput.setPadding(dp(14), 0, dp(12), 0);
         messageInput.setBackground(rounded(surfaceColor, dp(18)));
         inputRow.addView(messageInput, new LinearLayout.LayoutParams(0, dp(50), 1));
@@ -153,7 +180,14 @@ public final class MainActivity extends Activity {
         params.gravity = fromUser ? Gravity.END : Gravity.START;
         bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(72));
         messages.addView(bubble, params);
+        trimMessages(messageLimit);
         conversationScroll.post(() -> conversationScroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    private void trimMessages(int limit) {
+        while (messages.getChildCount() > limit) {
+            messages.removeViewAt(0);
+        }
     }
 
     private TextView label(String text, int sizeSp, int color, boolean bold) {

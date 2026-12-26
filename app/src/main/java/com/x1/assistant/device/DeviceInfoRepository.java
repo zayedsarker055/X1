@@ -14,10 +14,24 @@ import android.os.StatFs;
 import android.util.Log;
 
 public final class DeviceInfoRepository implements DeviceInfoSource {
+    private static final long LOW_RAM_THRESHOLD_BYTES = 2L * 1024 * 1024 * 1024;
+
     private final Context appContext;
 
     public DeviceInfoRepository(Context context) {
         this.appContext = context.getApplicationContext();
+    }
+
+    public boolean shouldUseLowRamProfile() {
+        ActivityManager manager =
+                (ActivityManager) appContext.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) {
+            return true;
+        }
+
+        ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(memoryInfo);
+        return manager.isLowRamDevice() || memoryInfo.totalMem <= LOW_RAM_THRESHOLD_BYTES;
     }
 
     @Override

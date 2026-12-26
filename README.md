@@ -11,6 +11,10 @@ battery, RAM, app storage, and validated network connectivity. English and commo
 Bangla command terms are recognized. Values that Android does not expose are shown
 as unavailable rather than guessed.
 
+X1 selects a low-memory profile using Android's low-RAM device signal and reported
+physical memory. It limits retained chat bubbles and input size, and trims older
+bubbles when Android sends a memory-trim callback. It does not request a larger heap.
+
 This milestone does not include cloud AI, voice input, persistent chat history,
 memory, app launching, alarms, or other device-control actions. Unrecognized
 messages are not transmitted; the app explains that cloud AI is not configured.
